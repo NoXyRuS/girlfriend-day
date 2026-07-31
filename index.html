@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#ffd1ec" />
+<title>Para mi novia</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #12001f; font-family: 'Segoe UI', system-ui, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #hint {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, .7);
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    pointer-events: none;
+    animation: pulse 3s ease-in-out infinite;
+    text-shadow: 0 0 12px rgba(255, 120, 190, .8);
+    text-align: center;
+    white-space: nowrap;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: .35; }
+    50% { opacity: .9; }
+  }
+  #wishBtn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: #fff;
+    background: linear-gradient(135deg, #ff6fb3, #b24dff);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 4px 24px rgba(255, 111, 179, .5);
+    z-index: 20;
+    transition: transform .2s;
+  }
+  #wishBtn:hover { transform: scale(1.06); }
+  #backBtn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: #fff;
+    background: rgba(255, 111, 179, .25);
+    border: 1px solid rgba(255, 150, 200, .6);
+    border-radius: 999px;
+    cursor: pointer;
+    z-index: 20;
+    display: none;
+    backdrop-filter: blur(4px);
+    transition: transform .2s;
+  }
+  #backBtn.show { display: block; }
+  #backBtn:hover { transform: scale(1.06); }
+  #flash {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle, #ffb3d9 0%, rgba(255, 170, 210, .6) 35%, transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity .45s;
+  }
+  #flash.on { opacity: .7; }
+  #wishOverlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(18, 0, 31, .72);
+    backdrop-filter: blur(6px);
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s;
+  }
+  #wishOverlay.open { opacity: 1; pointer-events: auto; }
+  #wishBox {
+    width: min(420px, 88vw);
+    padding: 34px 30px;
+    text-align: center;
+    background: rgba(46, 8, 60, .85);
+    border: 1px solid rgba(255, 140, 200, .45);
+    border-radius: 20px;
+    box-shadow: 0 0 60px rgba(255, 90, 170, .35);
+    color: #ffe9f6;
+  }
+  #wishBox h2 {
+    font-size: 22px;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #ffb3d9, #fff, #ff80bf);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  #wishBox p { font-size: 14px; opacity: .75; margin-bottom: 18px; line-height: 1.5; }
+  #wishInput {
+    width: 100%;
+    padding: 13px 16px;
+    font-size: 16px;
+    color: #fff;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 140, 200, .5);
+    border-radius: 12px;
+    outline: none;
+    margin-bottom: 16px;
+    box-sizing: border-box;
+  }
+  #wishInput:focus { border-color: #ff6fb3; box-shadow: 0 0 18px rgba(255, 111, 179, .4); }
+  #wishActions { display: flex; gap: 10px; }
+  #wishActions button {
+    flex: 1;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ff6fb3, #b24dff);
+    color: #fff;
+    transition: transform .2s;
+  }
+  #wishActions button:hover { transform: scale(1.03); }
+  #wishActions button.ghost {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, .3);
+    color: rgba(255, 255, 255, .8);
+  }
+  #message {
+    position: fixed;
+    top: 18%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: min(560px, 88vw);
+    font-size: clamp(18px, 3.4vw, 28px);
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 0 24px rgba(255, 90, 170, .95);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s;
+    z-index: 15;
+    line-height: 1.4;
+  }
+  #message.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="hint">toca un planeta para viajar · escribe un deseo · arrastra para girar · rueda o pellizco para zoom</div>
+
+<button id="wishBtn">Escribe un deseo</button>
+<button id="backBtn">Volver al planeta</button>
+<div id="flash"></div>
+
+<div id="wishOverlay">
+  <div id="wishBox">
+    <h2>Escribe un deseo</h2>
+    <p>Lo que escribas se convertirá en una estrella alrededor de nuestro universo.</p>
+    <input id="wishInput" type="text" maxlength="48" placeholder="Tu deseo para nosotros..." />
+    <div id="wishActions">
+      <button id="wishSend">Convertirlo en estrella</button>
+      <button id="wishClose" class="ghost">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="message"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(0, 2, 14);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+// ---------- Estrellas de fondo ----------
+const starGeo = new THREE.BufferGeometry();
+const starCount = 3200;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount * 3; i++) {
+  starPos[i] = (Math.random() - 0.5) * 400;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xffe9f6, size: 0.18, transparent: true, opacity: 0.9 });
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// ---------- Planeta rosa ----------
+const planetGroup = new THREE.Group();
+scene.add(planetGroup);
+
+const planet = new THREE.Mesh(
+  new THREE.SphereGeometry(3, 64, 64),
+  new THREE.MeshPhongMaterial({
+    color: 0xff8ac2,
+    emissive: 0x6e1038,
+    shininess: 40,
+    flatShading: false
+  })
+);
+planetGroup.add(planet);
+
+const atmosphere = new THREE.Mesh(
+  new THREE.SphereGeometry(3.12, 64, 64),
+  new THREE.MeshBasicMaterial({ color: 0xff9ecd, transparent: true, opacity: 0.16 })
+);
+planetGroup.add(atmosphere);
+
+const ring = new THREE.Mesh(
+  new THREE.RingGeometry(4.4, 5.6, 96),
+  new THREE.MeshBasicMaterial({ color: 0xff9ecf, side: THREE.DoubleSide, transparent: true, opacity: 0.4 })
+);
+ring.rotation.x = Math.PI / 2.4;
+ring.position.z = 0.4;
+planetGroup.add(ring);
+
+const ambient = new THREE.AmbientLight(0xffc0e8, 0.5);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffe4f2, 1.6);
+sun.position.set(8, 6, 10);
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xff44aa, 0.8);
+rim.position.set(-6, -3, -6);
+scene.add(rim);
+
+// ---------- Palabras románticas ----------
+const words = [
+  "Te amo",
+  "Eres mi universo",
+  "Mi corazón late por ti",
+  "Eres mi razón de sonreír",
+  "Mi cielo estrellado",
+  "Contigo todo es posible",
+  "Eres mi vida",
+  "Eres mi lugar favorito",
+  "Te elijo hoy y siempre",
+  "Mi princesa",
+  "Eres mi poema favorito",
+  "Mi amor eterno",
+  "Eres mi sueño hecho realidad",
+  "Mi persona favorita",
+  "Eres mi refugio",
+  "Mi corazón es tuyo",
+  "Eres mi luz",
+  "Amarte es mi plan favorito",
+  "Eres mi hogar",
+  "Mi dulce amor",
+  "Eres todo para mí",
+  "Nunca me canso de mirarte",
+  "Eres mi paz",
+  "Mi amor por ti es infinito",
+  "Eres el amor de mi vida",
+  "Eres mi mejor regalo",
+  "Mi lugar feliz eres tú",
+  "Eres mi sonrisa",
+  "Contigo el tiempo vuela",
+  "Eres mi princesa"
+];
+
+function makeTextTexture(text) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const fontSize = 96;
+  ctx.font = `bold ${fontSize}px Segoe UI, system-ui, sans-serif`;
+  const textWidth = Math.ceil(ctx.measureText(text).width);
+  const pad = 90;
+  canvas.width = textWidth + pad * 2;
+  canvas.height = fontSize * 2;
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+  grad.addColorStop(0, '#ffb3d9');
+  grad.addColorStop(0.5, '#ffffff');
+  grad.addColorStop(1, '#ff80bf');
+  ctx.font = `bold ${fontSize}px Segoe UI, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(255, 90, 160, 0.95)';
+  ctx.shadowBlur = 36;
+  ctx.fillStyle = grad;
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  return { tex, aspect: canvas.width / canvas.height };
+}
+
+const orbiterGroup = new THREE.Group();
+scene.add(orbiterGroup);
+
+const orbiters = words.map((word, i) => {
+  const { tex, aspect } = makeTextTexture(word);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.95 });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.15 * aspect, 1.15, 1);
+
+  const radius = 7 + (i % 4) * 1.9;
+  const speed = 0.05 + (i % 6) * 0.012;
+  const inclination = (Math.PI / 5) + (i % 5) * (Math.PI / 5);
+  const startAngle = (i / words.length) * Math.PI * 2;
+
+  const sat = new THREE.Group();
+  sat.position.set(Math.cos(startAngle) * radius, 0, Math.sin(startAngle) * radius);
+  sat.rotation.x = inclination;
+  sat.add(sprite);
+  orbiterGroup.add(sat);
+
+  return { group: sat, speed, startAngle, radius, inclination, sprite };
+});
+
+// ---------- Planeta corazón (más allá) ----------
+function heartCurve(t) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+  return [x, y];
+}
+
+function makeDotTexture() {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 64;
+  canvas.height = 64;
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.4, 'rgba(255,200,230,0.8)');
+  grad.addColorStop(1, 'rgba(255,200,230,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(canvas);
+}
+
+const dotTex = makeDotTexture();
+
+const heartCount = 3200;
+const SCALE = 0.11;
+const heartTargets = new Float32Array(heartCount * 3);
+const heartRawY = new Float32Array(heartCount);
+let hMinY = Infinity;
+let hMaxY = -Infinity;
+for (let i = 0; i < heartCount; i++) {
+  const t = Math.random() * Math.PI * 2;
+  let x, y;
+  [x, y] = heartCurve(t);
+  let f = 1;
+  if (Math.random() < 0.7) {
+    f = 0.12 + Math.pow(Math.random(), 1.4) * 0.88;
+    x *= f;
+    y *= f;
+  }
+  heartTargets[i * 3] = x * SCALE;
+  heartTargets[i * 3 + 1] = y * SCALE;
+  heartTargets[i * 3 + 2] = (Math.random() - 0.5) * (0.3 + f * 0.8);
+  heartRawY[i] = y;
+  if (y < hMinY) hMinY = y;
+  if (y > hMaxY) hMaxY = y;
+}
+const hCenter = (hMinY + hMaxY) / 2;
+const cTop = new THREE.Color('#ffe3f3');
+const cBottom = new THREE.Color('#ff2f88');
+const tmpC = new THREE.Color();
+const heartGeo = new THREE.BufferGeometry();
+const heartPos = new Float32Array(heartCount * 3);
+const heartCol = new Float32Array(heartCount * 3);
+for (let i = 0; i < heartCount; i++) {
+  heartTargets[i * 3 + 1] -= hCenter * SCALE;
+  const yn = (heartRawY[i] - hMinY) / (hMaxY - hMinY);
+  tmpC.copy(cBottom).lerp(cTop, yn);
+  const v = 0.75 + Math.random() * 0.35;
+  heartPos[i * 3] = heartTargets[i * 3];
+  heartPos[i * 3 + 1] = heartTargets[i * 3 + 1];
+  heartPos[i * 3 + 2] = heartTargets[i * 3 + 2];
+  heartCol[i * 3] = tmpC.r * v;
+  heartCol[i * 3 + 1] = tmpC.g * v;
+  heartCol[i * 3 + 2] = tmpC.b * v;
+}
+heartGeo.setAttribute('position', new THREE.BufferAttribute(heartPos, 3));
+heartGeo.setAttribute('color', new THREE.BufferAttribute(heartCol, 3));
+
+const heartMat = new THREE.PointsMaterial({
+  size: 0.2,
+  map: dotTex,
+  vertexColors: true,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+const heartPoints = new THREE.Points(heartGeo, heartMat);
+
+const heartVisual = new THREE.Group();
+heartVisual.add(heartPoints);
+
+function makeGlowTexture() {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 256;
+  canvas.height = 256;
+  const grad = ctx.createRadialGradient(128, 128, 4, 128, 128, 126);
+  grad.addColorStop(0, 'rgba(255,140,190,0.55)');
+  grad.addColorStop(0.45, 'rgba(255,110,175,0.26)');
+  grad.addColorStop(1, 'rgba(255,110,175,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(canvas);
+}
+
+const heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture(),
+  transparent: true,
+  opacity: 0.9,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+}));
+heartGlow.scale.set(6.5, 6.5, 1);
+heartGlow.position.z = -0.6;
+heartVisual.add(heartGlow);
+
+const heartAura = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture(),
+  transparent: true,
+  opacity: 0.35,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+}));
+heartAura.scale.set(11, 11, 1);
+heartAura.position.z = -1.2;
+heartVisual.add(heartAura);
+
+const heartSparkles = [];
+for (let i = 0; i < 16; i++) {
+  const mat = new THREE.SpriteMaterial({
+    map: dotTex,
+    transparent: true,
+    opacity: 0.7,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const s = new THREE.Sprite(mat);
+  const sc = 0.2 + Math.random() * 0.2;
+  s.scale.set(sc, sc, 1);
+  const a = (i / 16) * Math.PI * 2 + Math.random();
+  const r = 2.0 + Math.random() * 0.4;
+  s.position.set(Math.cos(a) * r, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1);
+  heartVisual.add(s);
+  heartSparkles.push({ sprite: s, speed: 1 + Math.random() * 0.6, baseX: s.position.x, baseY: s.position.y });
+}
+
+const heartHitBox = new THREE.Mesh(
+  new THREE.PlaneGeometry(6.4, 5.2),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+);
+heartVisual.add(heartHitBox);
+
+const heartRingGroup = new THREE.Group();
+heartRingGroup.rotation.x = 0.5;
+heartRingGroup.rotation.z = -0.25;
+const ringCurve = new THREE.EllipseCurve(0, 0, 2.4, 1.85, 0, Math.PI * 2);
+const ringGeo = new THREE.BufferGeometry().setFromPoints(ringCurve.getPoints(96));
+const ringMat = new THREE.LineBasicMaterial({
+  color: 0xff7bb8,
+  transparent: true,
+  opacity: 0.5,
+  blending: THREE.AdditiveBlending
+});
+const heartRing = new THREE.LineLoop(ringGeo, ringMat);
+heartRingGroup.add(heartRing);
+const ringBand = new THREE.Mesh(
+  new THREE.RingGeometry(2.55, 2.95, 96),
+  new THREE.MeshBasicMaterial({
+    color: 0xff7bb8,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  })
+);
+heartRingGroup.add(ringBand);
+const ringDot = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: dotTex,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  opacity: 1
+}));
+ringDot.scale.set(0.3, 0.3, 1);
+heartRingGroup.add(ringDot);
+heartVisual.add(heartRingGroup);
+
+const heartHolder = new THREE.Group();
+heartHolder.add(heartVisual);
+heartHolder.scale.setScalar(1.1);
+
+const heartOrbit = new THREE.Group();
+heartOrbit.rotation.x = 0.7;
+heartOrbit.add(heartHolder);
+heartHolder.position.set(17, 0, 0);
+orbiterGroup.add(heartOrbit);
+
+// ---------- Frases secretas del planeta corazón ----------
+const heartLines = [
+  "Este corazón también es tuyo.",
+  "Aquí guardé todos mis 'te quiero'.",
+  "El amor también se puede tocar.",
+  "Mi corazón flota solo para ti.",
+  "Aquí late todo lo que siento por ti."
+];
+
+// ---------- Partículas de polvo cósmico ----------
+const dustGeo = new THREE.BufferGeometry();
+const dustCount = 1400;
+const dustPos = new Float32Array(dustCount * 3);
+const dustCol = new Float32Array(dustCount * 3);
+for (let i = 0; i < dustCount; i++) {
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  const r = 8 + Math.random() * 24;
+  dustPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+  dustPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+  dustPos[i * 3 + 2] = r * Math.cos(phi);
+  dustCol[i * 3] = 1;
+  dustCol[i * 3 + 1] = 0.6 + Math.random() * 0.4;
+  dustCol[i * 3 + 2] = 0.85 + Math.random() * 0.15;
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+const dustMat = new THREE.PointsMaterial({
+  size: 0.1,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.85,
+  blending: THREE.AdditiveBlending
+});
+const dust = new THREE.Points(dustGeo, dustMat);
+scene.add(dust);
+
+// ---------- Frases secretas del planeta ----------
+const planetLines = [
+  "Tu sonrisa ilumina todo mi universo.",
+  "Eres mi lugar favorito en el mundo.",
+  "Cada día contigo es mi mejor día.",
+  "Te elegiría una y otra vez, en cada vida.",
+  "Contigo, hasta las estrellas brillan más.",
+  "Eres mi todo, mi siempre, mi vida."
+];
+
+// ---------- Estrellas fugaces ----------
+function makeStreakTexture() {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 512;
+  canvas.height = 64;
+  const grad = ctx.createLinearGradient(0, 0, 512, 0);
+  grad.addColorStop(0, 'rgba(255,150,210,0)');
+  grad.addColorStop(0.75, 'rgba(255,190,230,0.8)');
+  grad.addColorStop(1, 'rgba(255,255,255,1)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 64);
+  return new THREE.CanvasTexture(canvas);
+}
+
+const streakTex = makeStreakTexture();
+const comets = [];
+let cometTimer = 2.5;
+
+function spawnComet() {
+  const mat = new THREE.SpriteMaterial({
+    map: streakTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(9, 1.1, 1);
+  const start = new THREE.Vector3(
+    (Math.random() - 0.5) * 60,
+    (Math.random() - 0.3) * 20,
+    (Math.random() - 0.5) * 60 - 15
+  );
+  const end = start.clone().add(
+    new THREE.Vector3(
+      10 + Math.random() * 10,
+      -4 - Math.random() * 6,
+      6 + Math.random() * 8
+    )
+  );
+  sprite.position.copy(start);
+  const dir = end.clone().sub(start);
+  const angle = Math.atan2(dir.y, dir.x);
+  scene.add(sprite);
+  comets.push({ sprite, start, end, angle, t: 0 });
+}
+
+// ---------- Interacción: rotar con mouse/dedo + zoom ----------
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+let rotY = 0, rotX = 0;
+let zoom = 14;
+let zoomTarget = 14;
+let autoRotate = true;
+let dragActive = false;
+let lastX = 0, lastY = 0;
+let idleTimer = null;
+
+const pointers = new Map();
+const raycaster = new THREE.Raycaster();
+let pointerMoved = false;
+let planetPulse = 0;
+let heartPulse = 0;
+
+function restartIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { autoRotate = true; }, 2600);
+}
+
+function zoomBy(delta) {
+  zoom = clamp(zoom + delta * 0.015, 5.5, 26);
+  zoomTarget = zoom;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    dragActive = true;
+    pointerMoved = false;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    autoRotate = false;
+  }
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (pointers.has(e.pointerId)) {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (dragActive && lastDist !== null) {
+      zoomBy(dist - lastDist);
+    }
+    lastDist = dist;
+    dragActive = false;
+    return;
+  }
+
+  if (pointers.size === 1 && dragActive) {
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    if (Math.abs(dx) + Math.abs(dy) > 3) pointerMoved = true;
+    rotY += dx * 0.006;
+    rotX = clamp(rotX + dy * 0.006, -0.7, 0.9);
+    lastX = e.clientX;
+    lastY = e.clientY;
+    restartIdle();
+  }
+});
+let lastDist = null;
+
+function handleTap(e) {
+  const ndc = new THREE.Vector2(
+    (e.clientX / innerWidth) * 2 - 1,
+    -(e.clientY / innerHeight) * 2 + 1
+  );
+  raycaster.setFromCamera(ndc, camera);
+  const hitHeart = raycaster.intersectObject(heartHitBox)[0];
+  const hitPlanet = raycaster.intersectObject(planet)[0];
+
+  if (hitHeart && mode !== 'heart') {
+    goToHeart();
+    return;
+  }
+  if (hitPlanet && mode !== 'main') {
+    goToMain();
+    return;
+  }
+  if (hitHeart) {
+    heartPulse = 1;
+    showPlanetLine(heartLines[Math.floor(Math.random() * heartLines.length)]);
+    return;
+  }
+  if (hitPlanet) {
+    planetPulse = 1;
+    showPlanetLine(planetLines[Math.floor(Math.random() * planetLines.length)]);
+  }
+}
+
+// ---------- Navegación entre planetas ----------
+const backBtn = document.getElementById('backBtn');
+const flash = document.getElementById('flash');
+let mode = 'main';
+const desiredFocus = new THREE.Vector3(0, 0, 0);
+const currentFocus = new THREE.Vector3(0, 0, 0);
+const cameraTargetPos = new THREE.Vector3(0, 0, 0);
+
+function travelFlash() {
+  flash.classList.add('on');
+  setTimeout(() => flash.classList.remove('on'), 300);
+}
+
+function goToHeart() {
+  mode = 'heart';
+  zoomTarget = 5;
+  backBtn.classList.add('show');
+  travelFlash();
+}
+
+function goToMain() {
+  mode = 'main';
+  zoomTarget = 14;
+  backBtn.classList.remove('show');
+  travelFlash();
+}
+
+backBtn.addEventListener('click', goToMain);
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  pointers.delete(e.pointerId);
+  const wasTap = pointers.size === 0 && !pointerMoved;
+  pointerMoved = false;
+  lastDist = null;
+  if (pointers.size === 0) {
+    dragActive = false;
+    restartIdle();
+    if (wasTap) handleTap(e);
+  }
+});
+renderer.domElement.addEventListener('pointercancel', (e) => {
+  pointers.delete(e.pointerId);
+  lastDist = null;
+  if (pointers.size === 0) dragActive = false;
+});
+
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoomBy(e.deltaY);
+}, { passive: false });
+
+// ---------- Deseos que se vuelven estrellas ----------
+const wishBtn = document.getElementById('wishBtn');
+const wishOverlay = document.getElementById('wishOverlay');
+const wishInput = document.getElementById('wishInput');
+const wishSend = document.getElementById('wishSend');
+const wishClose = document.getElementById('wishClose');
+
+function addWishStar(text) {
+  const { tex, aspect } = makeTextTexture(text);
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.35 * aspect, 1.35, 1);
+
+  const radius = 7.5 + Math.random() * 4;
+  const speed = 0.05 + Math.random() * 0.06;
+  const inclination = (Math.PI / 5) + Math.random() * (Math.PI * 0.6);
+  const startAngle = Math.random() * Math.PI * 2;
+
+  const sat = new THREE.Group();
+  sat.position.set(Math.cos(startAngle) * radius, 0, Math.sin(startAngle) * radius);
+  sat.rotation.x = inclination;
+  sat.add(sprite);
+  orbiterGroup.add(sat);
+
+  orbiters.push({ group: sat, speed, startAngle, radius, inclination, sprite, isWish: true });
+}
+
+wishBtn.addEventListener('click', () => {
+  wishOverlay.classList.add('open');
+  wishInput.focus();
+});
+wishClose.addEventListener('click', () => wishOverlay.classList.remove('open'));
+wishOverlay.addEventListener('click', (e) => {
+  if (e.target === wishOverlay) wishOverlay.classList.remove('open');
+});
+wishSend.addEventListener('click', () => {
+  const text = wishInput.value.trim();
+  if (!text) return;
+  addWishStar(text);
+  wishInput.value = '';
+  wishOverlay.classList.remove('open');
+  showPlanetLine('Tu deseo ya es parte del universo.');
+});
+wishInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') wishSend.click();
+});
+
+// ---------- Mensaje con efecto máquina de escribir ----------
+const messageEl = document.getElementById('message');
+let typeInterval = null;
+let hideLineTimer = null;
+
+function showPlanetLine(text) {
+  clearInterval(typeInterval);
+  clearTimeout(hideLineTimer);
+  messageEl.textContent = '';
+  messageEl.classList.add('show');
+  let i = 0;
+  typeInterval = setInterval(() => {
+    i++;
+    messageEl.textContent = text.slice(0, i);
+    if (i >= text.length) {
+      clearInterval(typeInterval);
+      hideLineTimer = setTimeout(() => messageEl.classList.remove('show'), 12000);
+    }
+  }, 42);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- Animación ----------
+const clock = new THREE.Clock();
+
+function animate() {
+  const t = clock.getElapsedTime();
+  const dt = clock.getDelta();
+
+  if (mode !== 'heart' && autoRotate) rotY += 0.0045;
+
+  orbiterGroup.rotation.y = rotY;
+  orbiterGroup.rotation.x = rotX;
+
+  planetGroup.rotation.y = t * 0.06;
+  planetGroup.rotation.x = Math.sin(t * 0.08) * 0.08;
+
+  stars.rotation.y = t * 0.005;
+  dust.rotation.y = t * 0.008;
+
+  atmosphere.scale.setScalar(1 + Math.sin(t * 2) * 0.015);
+
+  orbiters.forEach((o) => {
+    o.group.rotation.z = o.speed * t * 2;
+  });
+
+  planetPulse *= 0.96;
+  planet.scale.setScalar(1 + planetPulse * 0.12);
+  atmosphere.scale.setScalar((1 + Math.sin(t * 2) * 0.015) * (1 + planetPulse * 0.4));
+
+  if (mode !== 'heart') {
+    heartOrbit.rotation.y = t * 0.25;
+    heartHolder.position.y = Math.sin(t * 0.5) * 0.25;
+  }
+
+  heartPulse *= 0.96;
+  heartVisual.lookAt(camera.position);
+  heartVisual.scale.setScalar((1 + Math.sin(t * 0.9) * 0.04) * (1 + heartPulse * 0.18));
+  ringDot.position.set(Math.cos(t * 1.1) * 2.4, Math.sin(t * 1.1) * 1.85, 0);
+  heartSparkles.forEach((sp) => {
+    sp.sprite.position.x = sp.baseX + Math.sin(t * sp.speed + sp.baseY) * 0.3;
+    sp.sprite.position.y = sp.baseY + Math.cos(t * sp.speed + sp.baseX) * 0.3;
+    sp.sprite.material.opacity = 0.4 + Math.sin(t * sp.speed * 2) * 0.35;
+  });
+
+  // Estrellas fugaces
+  cometTimer -= dt;
+  if (cometTimer <= 0) {
+    spawnComet();
+    cometTimer = 3.5 + Math.random() * 4;
+  }
+  for (let i = comets.length - 1; i >= 0; i--) {
+    const c = comets[i];
+    c.t += dt / 1.8;
+    c.sprite.position.lerpVectors(c.start, c.end, Math.min(c.t, 1));
+    c.sprite.material.rotation = c.angle;
+    c.sprite.material.opacity = Math.sin(Math.min(c.t, 1) * Math.PI) * 0.9;
+    if (c.t >= 1) {
+      scene.remove(c.sprite);
+      c.sprite.material.dispose();
+      comets.splice(i, 1);
+    }
+  }
+
+  zoom += (zoomTarget - zoom) * 0.055;
+
+  if (mode === 'heart') {
+    heartHolder.getWorldPosition(desiredFocus);
+    cameraTargetPos.set(desiredFocus.x, desiredFocus.y, desiredFocus.z + zoom);
+    camera.position.lerp(cameraTargetPos, 0.08);
+    camera.lookAt(desiredFocus);
+  } else {
+    desiredFocus.set(0, 0, 0);
+    currentFocus.lerp(desiredFocus, 0.08);
+    cameraTargetPos.set(0, 2 + Math.sin(t * 0.3) * 0.25, zoom);
+    camera.position.lerp(cameraTargetPos, 0.08);
+    camera.lookAt(currentFocus);
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
