@@ -662,8 +662,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     const dist = Math.hypot(a.x - b.x, a.y - b.y);
-    if (dragActive && lastDist !== null) {
-      zoomBy(dist - lastDist);
+    if (lastDist !== null) {
+      zoomBy(-(dist - lastDist));
     }
     lastDist = dist;
     dragActive = false;
